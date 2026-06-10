@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>どすこい！SUMO BATTLE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0d0d1a;
+      --bg2: #161628;
+      --border: #2a2a4a;
+      --gold: #f0c040;
+      --red: #e03030;
+      --blue: #3080e0;
+      --green: #30c060;
+      --white: #e8e8ff;
+      --gray: #6060a0;
+      --pixel: 'Press Start 2P', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--pixel);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+    }
+
+    /* ========== SCREENS ========== */
+    .screen { display: none; width: 100%; flex-direction: column; align-items: center; gap: 12px; }
+    .screen.active { display: flex; }
+
+    /* ========== TITLE ========== */
+    .title-star { color: var(--gold); font-size: 10px; letter-spacing: 8px; }
+    .title-jp { color: var(--gold); font-size: 28px; text-shadow: 0 0 20px var(--gold); margin: 4px 0; }
+    .title-en { font-size: 18px; letter-spacing: 4px; line-height: 1.6; text-align: center; }
+
+    .name-box {
+      background: var(--bg2);
+      border: 2px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 280px;
+    }
+    .name-label { font-size: 8px; color: var(--gray); }
+    .name-input {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid var(--gold);
+      color: var(--gold);
+      font-family: var(--pixel);
+      font-size: 14px;
+      text-align: center;
+      width: 100%;
+      outline: none;
+      padding: 4px;
+    }
+
+    .btn {
+      width: 100%;
+      max-width: 280px;
+      padding: 14px;
+      font-family: var(--pixel);
+      font-size: 11px;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s;
+      letter-spacing: 1px;
+    }
+    .btn:active { transform: translateY(2px); }
+    .btn-red    { background: #c02020; color: #fff; box-shadow: 0 4px #601010; }
+    .btn-blue   { background: #1860c0; color: #fff; box-shadow: 0 4px #0a3060; }
+    .btn-green  { background: #208040; color: #fff; box-shadow: 0 4px #104020; }
+    .btn-gray   { background: #404060; color: #aaa; box-shadow: 0 4px #202030; }
+    .btn:active { box-shadow: none; transform: translateY(4px); }
+
+    .tap-hint { font-size: 8px; color: var(--gray); animation: blink 1s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* ========== ROOM CODE ========== */
+    .room-box {
+      background: var(--bg2);
+      border: 3px solid var(--gold);
+      padding: 20px;
+      text-align: center;
+      width: 100%;
+      max-width: 280px;
+    }
+    .room-label { font-size: 8px; color: var(--gray); margin-bottom: 8px; }
+    .room-code { font-size: 32px; color: var(--gold); letter-spacing: 8px; text-shadow: 0 0 20px var(--gold); }
+    .room-hint { font-size: 7px; color: var(--gray); margin-top: 8px; line-height: 1.8; }
+
+    .input-box {
+      background: var(--bg2);
+      border: 2px solid var(--border);
+      padding: 12px;
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .room-input {
+      background: transparent;
+      border: 2px solid var(--gold);
+      color: var(--gold);
+      font-family: var(--pixel);
+      font-size: 20px;
+      text-align: center;
+      padding: 8px;
+      width: 100%;
+      outline: none;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+    }
+
+    .status-msg { font-size: 8px; color: var(--gray); text-align: center; animation: blink 1s infinite; }
+
+    /* ========== GAME ========== */
+    #game-screen { gap: 8px; }
+
+    .player-bars {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+    }
+    .player-info { flex: 1; text-align: center; }
+    .player-name { font-size: 8px; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .p1-name { color: var(--red); }
+    .p2-name { color: var(--blue); }
+    .tap-count { font-size: 14px; }
+    .p1-count { color: var(--red); }
+    .p2-count { color: var(--blue); }
+
+    canvas#gameCanvas {
+      border: 3px solid var(--border);
+      background: #0a0a18;
+      image-rendering: pixelated;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .timer-box { font-size: 16px; color: var(--gold); text-align: center; }
+    .timer-urgent { color: var(--red); animation: blink 0.5s infinite; }
+
+    .tap-area {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+    .tap-btn {
+      flex: 1;
+      height: 100px;
+      font-family: var(--pixel);
+      font-size: 10px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 6px;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: transform 0.05s;
+    }
+    .tap-btn:active { transform: scale(0.95); }
+    .tap-btn-p1 { background: #601010; color: var(--red); border: 3px solid var(--red); }
+    .tap-btn-p1:active { background: #902020; }
+    .tap-btn-p2 { background: #103060; color: var(--blue); border: 3px solid var(--blue); }
+    .tap-btn-p2:active { background: #1850a0; }
+    .tap-btn-solo { background: #104020; color: var(--green); border: 3px solid var(--green); width: 100%; height: 120px; }
+    .tap-btn-solo:active { background: #208040; }
+    .tap-icon { font-size: 24px; }
+    .tap-key { font-size: 7px; color: var(--gray); }
+
+    /* ========== RESULT ========== */
+    .result-title { font-size: 10px; color: var(--gray); }
+    .winner-name { font-size: 20px; color: var(--gold); text-shadow: 0 0 30px var(--gold); text-align: center; }
+    .winner-label { font-size: 10px; color: var(--gold); }
+    .result-sumo { font-size: 60px; animation: bounce 0.5s infinite alternate; }
+    @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-10px)} }
+
+    /* ========== FLASH ========== */
+    #flash {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
+
+    /* ========== PIXEL SCANLINES ========== */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+      pointer-events: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="flash"></div>
+
+  <!-- タイトル画面 -->
+  <div id="title-screen" class="screen active">
+    <div class="title-star">★ RETRO ★</div>
+    <div class="title-jp">どすこい！</div>
+    <div class="title-en">SUMO<br>BATTLE</div>
+
+    <div class="name-box">
+      <div class="name-label">PLAYER NAME</div>
+      <input class="name-input" id="playerNameInput" type="text" maxlength="8" value="力士" autocomplete="off">
+    </div>
+
+    <button class="btn btn-red" onclick="goToCreate()">🏯 部屋を作る</button>
+    <button class="btn btn-blue" onclick="goToJoin()">🚪 部屋に入る</button>
+    <button class="btn btn-green" onclick="startCPU()">👊 1人用（CPU対戦）</button>
+
+    <div class="tap-hint">TAP TO PLAY</div>
+  </div>
+
+  <!-- 部屋作成画面 -->
+  <div id="create-screen" class="screen">
+    <div class="title-jp" style="font-size:16px">部屋を作る</div>
+    <div class="room-box">
+      <div class="room-label">ROOM CODE</div>
+      <div class="room-code" id="displayRoomCode">----</div>
+      <div class="room-hint">このコードを<br>友達に教えよう！</div>
+    </div>
+    <div class="status-msg" id="createStatus">相手の入室を待っています...</div>
+    <button class="btn btn-gray" onclick="goToTitle()">← もどる</button>
+  </div>
+
+  <!-- 部屋参加画面 -->
+  <div id="join-screen" class="screen">
+    <div class="title-jp" style="font-size:16px">部屋に入る</div>
+    <div class="input-box">
+      <div class="room-label" style="font-size:8px;color:#6060a0;font-family:'Press Start 2P'">ROOM CODE を入力</div>
+      <input class="room-input" id="roomCodeInput" type="text" maxlength="4" placeholder="XXXX" autocomplete="off">
+    </div>
+    <button class="btn btn-blue" onclick="joinRoom()">入室する</button>
+    <div class="status-msg" id="joinStatus" style="display:none">接続中...</div>
+    <button class="btn btn-gray" onclick="goToTitle()">← もどる</button>
+  </div>
+
+  <!-- ゲーム画面 -->
+  <div id="game-screen" class="screen">
+    <div class="player-bars">
+      <div class="player-info">
+        <div class="player-name p1-name" id="p1Name">P1</div>
+        <div class="tap-count p1-count" id="p1Count">0</div>
+      </div>
+      <div class="timer-box" id="timerDisplay">30</div>
+      <div class="player-info">
+        <div class="player-name p2-name" id="p2Name">P2</div>
+        <div class="tap-count p2-count" id="p2Count">0</div>
+      </div>
+    </div>
+
+    <canvas id="gameCanvas" width="360" height="220"></canvas>
+
+    <div id="tapArea" class="tap-area">
+      <!-- ボタンはJS側で動的に生成 -->
+    </div>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result-screen" class="screen">
+    <div class="result-title">🏆 WINNER 🏆</div>
+    <div class="result-sumo">🏆</div>
+    <div class="winner-name" id="winnerName">---</div>
+    <div class="winner-label">の勝ち！</div>
+    <button class="btn btn-green" onclick="playAgain()" style="margin-top:16px">もう一度</button>
+    <button class="btn btn-gray" onclick="goToTitle()">タイトルへ</button>
+  </div>
+</div>
+
+<!-- ======== Firebase SDK ======== -->
+<script type="module">
+// =============================================
+// 🔥 Firebase 設定
+// Firebaseコンソール > プロジェクトの設定 > マイアプリ
+// の firebaseConfig をここに貼り付けてください
+// =============================================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, update, remove, onDisconnect }
+  from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBcVI57pqaNGOoVLHFR69QrQor-u-GcAQ8",
+  authDomain: "dosukoi-32230.firebaseapp.com",
+  databaseURL: "https://dosukoi-32230-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "dosukoi-32230",
+  storageBucket: "dosukoi-32230.firebasestorage.app",
+  messagingSenderId: "61634056866",
+  appId: "1:61634056866:web:9fce5a924ff497fec3fdfb"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getDatabase(firebaseApp);
+
+// =============================================
+// ゲーム定数
+// =============================================
+const GAME_DURATION = 30;   // 秒
+const GAUGE_SPEED   = 0.4;  // ゲージ移動速度
+const GAUGE_DECAY   = 0.05; // 連打しないときの減衰
+
+// =============================================
+// ゲーム状態
+// =============================================
+let state = {
+  screen: 'title',
+  mode: null,         // 'online' | 'cpu'
+  role: null,         // 'p1' | 'p2'
+  roomCode: null,
+  playerId: generateId(),
+  playerName: '力士',
+  p1Name: '力士',
+  p2Name: 'CPU',
+  gauge: 50,          // 0=P2勝ち, 100=P1勝ち
+  p1Taps: 0,
+  p2Taps: 0,
+  p1TapSpeed: 0,
+  p2TapSpeed: 0,
+  timeLeft: GAME_DURATION,
+  running: false,
+  winner: null,
+  // 連打速度計算用
+  p1TapWindow: [],
+  p2TapWindow: [],
+  // Firebase
+  roomRef: null,
+  listeners: [],
+};
+
+let animId = null;
+let timerInterval = null;
+let lastTime = 0;
+let canvas, ctx;
+
+// =============================================
+// ユーティリティ
+// =============================================
+function generateId() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function flash(color) {
+  const el = document.getElementById('flash');
+  el.style.background = color;
+  el.style.opacity = '0.4';
+  setTimeout(() => { el.style.opacity = '0'; }, 100);
+}
+
+// =============================================
+// 画面遷移
+// =============================================
+window.goToTitle = function() {
+  cleanupRoom();
+  showScreen('title-screen');
+};
+
+window.goToCreate = async function() {
+  state.playerName = document.getElementById('playerNameInput').value || '力士';
+  state.role = 'p1';
+  state.mode = 'online';
+  state.roomCode = generateRoomCode();
+
+  document.getElementById('displayRoomCode').textContent = state.roomCode;
+  showScreen('create-screen');
+
+  const roomRef = ref(db, `rooms/${state.roomCode}`);
+  state.roomRef = roomRef;
+
+  await set(roomRef, {
+    status: 'waiting',
+    p1: { name: state.playerName, taps: 0, id: state.playerId },
+    p2: null,
+    gauge: 50,
+    timeLeft: GAME_DURATION,
+    winner: null,
+  });
+
+  // 切断時に自動削除
+  onDisconnect(roomRef).remove();
+
+  // P2の入室を監視（一度だけ発火）
+  let gameStarted = false;
+  const unsub = onValue(roomRef, snap => {
+    const data = snap.val();
+    if (!data) return;
+    if (data.status === 'playing' && !gameStarted) {
+      gameStarted = true;
+      state.p1Name = data.p1?.name || '力士';
+      state.p2Name = data.p2?.name || '対戦相手';
+      // 監視を止めてからゲーム開始
+      unsub();
+      startOnlineGame();
+    }
+  });
+  state.listeners.push(unsub);
+};
+
+window.goToJoin = function() {
+  state.playerName = document.getElementById('playerNameInput').value || '力士';
+  document.getElementById('roomCodeInput').value = '';
+  document.getElementById('joinStatus').style.display = 'none';
+  showScreen('join-screen');
+};
+
+window.joinRoom = async function() {
+  const code = document.getElementById('roomCodeInput').value.toUpperCase().trim();
+  if (code.length !== 4) { alert('4文字のコードを入力してね！'); return; }
+
+  const statusEl = document.getElementById('joinStatus');
+  statusEl.style.display = 'block';
+  statusEl.textContent = '接続中...';
+
+  const roomRef = ref(db, `rooms/${code}`);
+  const snap = await get(roomRef);
+  const data = snap.val();
+
+  if (!data) { statusEl.textContent = '部屋が見つかりません'; return; }
+  if (data.status !== 'waiting') { statusEl.textContent = 'この部屋はすでに満員です'; return; }
+
+  state.role = 'p2';
+  state.mode = 'online';
+  state.roomCode = code;
+  state.roomRef = roomRef;
+  state.playerName = document.getElementById('playerNameInput').value || '力士';
+
+  await update(roomRef, {
+    'p2': { name: state.playerName, taps: 0, id: state.playerId },
+    'status': 'playing',
+  });
+
+  const snap2 = await get(roomRef);
+  const data2 = snap2.val();
+  state.p1Name = data2.p1.name;
+  state.p2Name = data2.p2.name;
+
+  onDisconnect(ref(db, `rooms/${code}`)).remove();
+
+  startOnlineGame();
+};
+
+// =============================================
+// CPU対戦
+// =============================================
+window.startCPU = function() {
+  state.playerName = document.getElementById('playerNameInput').value || '力士';
+  state.mode = 'cpu';
+  state.role = 'p1';
+  state.p1Name = state.playerName;
+  state.p2Name = 'CPU';
+  startGame();
+};
+
+// =============================================
+// オンラインゲーム開始
+// =============================================
+function startOnlineGame() {
+  startGame();
+
+  // 相手の連打数と勝敗を監視
+  const unsub = onValue(ref(db, `rooms/${state.roomCode}`), snap => {
+    const data = snap.val();
+    if (!data) return;
+
+    if (state.role === 'p1') {
+      const newTaps = data.p2?.taps || 0;
+      if (newTaps !== state.p2Taps) {
+        state.p2Taps = newTaps;
+        state.p2TapWindow.push(performance.now());
+        document.getElementById('p2Count').textContent = state.p2Taps;
+      }
+    } else {
+      const newTaps = data.p1?.taps || 0;
+      if (newTaps !== state.p1Taps) {
+        state.p1Taps = newTaps;
+        state.p1TapWindow.push(performance.now());
+        document.getElementById('p1Count').textContent = state.p1Taps;
+      }
+    }
+
+    if (data.winner && !state.winner) {
+      state.winner = data.winner;
+      endGame(data.winner);
+    }
+  });
+  state.listeners.push(unsub);
+}
+
+// =============================================
+// ゲーム初期化・開始
+// =============================================
+function startGame() {
+  state.gauge = 50;
+  state.p1Taps = 0;
+  state.p2Taps = 0;
+  state.p1TapSpeed = 0;
+  state.p2TapSpeed = 0;
+  state.p1TapWindow = [];
+  state.p2TapWindow = [];
+  state.timeLeft = GAME_DURATION;
+  state.running = true;
+  state.winner = null;
+
+  document.getElementById('p1Name').textContent = state.p1Name.slice(0, 6);
+  document.getElementById('p2Name').textContent = state.p2Name.slice(0, 6);
+  document.getElementById('p1Count').textContent = '0';
+  document.getElementById('p2Count').textContent = '0';
+
+  buildTapButtons();
+  showScreen('game-screen');
+
+  canvas = document.getElementById('gameCanvas');
+  ctx = canvas.getContext('2d');
+
+  clearInterval(timerInterval);
+  timerInterval = setInterval(tickTimer, 1000);
+
+  lastTime = performance.now();
+  if (animId) cancelAnimationFrame(animId);
+  animLoop(performance.now());
+}
+
+function buildTapButtons() {
+  const area = document.getElementById('tapArea');
+  area.innerHTML = '';
+
+  const myRole = state.mode === 'online' ? state.role : 'p1';
+  const btnClass = myRole === 'p1' ? 'tap-btn tap-btn-p1' : 'tap-btn tap-btn-p2';
+
+  if (state.mode === 'cpu') {
+    // 1人用：大きいボタン1つ
+    const btn = document.createElement('button');
+    btn.className = 'tap-btn tap-btn-solo';
+    btn.style.cssText = 'width:100%;height:120px;';
+    btn.innerHTML = '<span class="tap-icon">👊</span><span>連打！</span><span class="tap-key">SPACE / TAP</span>';
+    btn.addEventListener('touchstart', e => { e.preventDefault(); doTap('p1'); }, { passive: false });
+    btn.addEventListener('mousedown', e => { e.preventDefault(); doTap('p1'); });
+    area.appendChild(btn);
+  } else if (state.mode === 'online') {
+    // オンライン：自分のボタンのみ（大きく）
+    const btn = document.createElement('button');
+    btn.className = btnClass;
+    btn.style.cssText = 'width:100%;height:120px;font-family:'Press Start 2P',monospace;font-size:11px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;';
+    btn.innerHTML = `<span style="font-size:28px">👊</span><span>${state.playerName}</span><span style="font-size:7px;color:#888">TAP HERE / SPACE</span>`;
+    btn.addEventListener('touchstart', e => { e.preventDefault(); doTap(myRole); }, { passive: false });
+    btn.addEventListener('mousedown', e => { e.preventDefault(); doTap(myRole); });
+    area.appendChild(btn);
+  }
+}
+
+// =============================================
+// 連打処理
+// =============================================
+function doTap(role) {
+  if (!state.running) return;
+  const now = performance.now();
+
+  if (role === 'p1') {
+    state.p1Taps++;
+    state.p1TapWindow.push(now);
+    document.getElementById('p1Count').textContent = state.p1Taps;
+    flash('rgba(220,50,50,0.3)');
+
+    if (state.mode === 'online') {
+      update(ref(db, `rooms/${state.roomCode}/p1`), { taps: state.p1Taps });
+    }
+  } else {
+    state.p2Taps++;
+    state.p2TapWindow.push(now);
+    document.getElementById('p2Count').textContent = state.p2Taps;
+    flash('rgba(50,100,220,0.3)');
+
+    if (state.mode === 'online') {
+      update(ref(db, `rooms/${state.roomCode}/p2`), { taps: state.p2Taps });
+    }
+  }
+}
+
+// キーボード対応
+document.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.code === 'Space' || e.code === 'KeyZ') {
+    e.preventDefault();
+    if (state.mode === 'cpu') doTap('p1');
+    else if (state.mode === 'online') doTap(state.role);
+  }
+  if (e.code === 'Slash' || e.code === 'KeyM') {
+    e.preventDefault();
+    if (state.mode === 'cpu') doTap('p2');
+  }
+});
+
+// =============================================
+// タイマー
+// =============================================
+function tickTimer() {
+  if (!state.running) return;
+  state.timeLeft--;
+  const el = document.getElementById('timerDisplay');
+  el.textContent = state.timeLeft;
+  el.className = state.timeLeft <= 5 ? 'timer-box timer-urgent' : 'timer-box';
+
+  if (state.timeLeft <= 0) {
+    // 時間切れ：ゲージで判定
+    const winner = state.gauge > 50 ? state.p1Name : state.gauge < 50 ? state.p2Name : '引き分け';
+    finishGame(winner);
+  }
+}
+
+// =============================================
+// ゲームループ
+// =============================================
+function animLoop(now) {
+  if (!state.running) return;
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+
+  // 連打速度を計算（直近0.5秒のタップ数）
+  const cutoff = now - 500;
+  state.p1TapWindow = state.p1TapWindow.filter(t => t > cutoff);
+  state.p2TapWindow = state.p2TapWindow.filter(t => t > cutoff);
+  state.p1TapSpeed = state.p1TapWindow.length * 2;
+  state.p2TapSpeed = state.p2TapWindow.length * 2;
+
+  // CPU自動連打
+  if (state.mode === 'cpu') {
+    if (Math.random() < 0.06) {
+      state.p2Taps++;
+      state.p2TapWindow.push(now);
+      document.getElementById('p2Count').textContent = state.p2Taps;
+    }
+  }
+
+  // ゲージ更新
+  const diff = state.p1TapSpeed - state.p2TapSpeed;
+  if (Math.abs(diff) > 0.1) {
+    state.gauge += diff * GAUGE_SPEED * dt;
+  } else {
+    state.gauge += (50 - state.gauge) * GAUGE_DECAY * dt;
+  }
+  state.gauge = Math.max(0, Math.min(100, state.gauge));
+
+  // 勝敗判定
+  if (state.gauge >= 100) {
+    finishGame(state.p1Name);
+    return;
+  }
+  if (state.gauge <= 0) {
+    finishGame(state.p2Name);
+    return;
+  }
+
+  drawGame();
+  animId = requestAnimationFrame(animLoop);
+}
+
+// =============================================
+// 描画
+// =============================================
+function drawGame() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // 背景
+  ctx.fillStyle = '#0a0a18';
+  ctx.fillRect(0, 0, W, H);
+
+  // 土俵（外枠）
+  const cx = W / 2, cy = H / 2 + 10;
+  const R = 90;
+  ctx.strokeStyle = '#f0c040';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 土俵（内側）
+  ctx.fillStyle = '#1a1008';
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 中央線
+  ctx.strokeStyle = '#302010';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 20, cy);
+  ctx.lineTo(cx + 20, cy);
+  ctx.stroke();
+
+  // ゲージバー
+  const barW = 300, barH = 16, barX = (W - barW) / 2, barY = 8;
+  ctx.fillStyle = '#1a1a2a';
+  ctx.fillRect(barX, barY, barW, barH);
+
+  // P1側（赤）
+  const p1W = (state.gauge / 100) * barW;
+  ctx.fillStyle = '#c02020';
+  ctx.fillRect(barX, barY, p1W, barH);
+
+  // P2側（青）
+  ctx.fillStyle = '#1860c0';
+  ctx.fillRect(barX + p1W, barY, barW - p1W, barH);
+
+  // ゲージ中央マーカー
+  ctx.fillStyle = '#f0c040';
+  ctx.fillRect(barX + barW / 2 - 2, barY - 2, 4, barH + 4);
+
+  // ゲージボーダー
+  ctx.strokeStyle = '#4040a0';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(barX, barY, barW, barH);
+
+  // 力士の位置計算
+  const gaugeRatio = (state.gauge - 50) / 50; // -1〜1
+  const p1x = cx - 20 + gaugeRatio * 50;
+  const p2x = cx + 20 + gaugeRatio * 50;
+  const py = cy;
+
+  // 力士P1（赤）
+  drawSumo(ctx, p1x, py, '#c02020', '#ff4040', state.p1TapSpeed, 'left');
+
+  // 力士P2（青）
+  drawSumo(ctx, p2x, py, '#1860c0', '#4090ff', state.p2TapSpeed, 'right');
+
+  // 土俵の外にいるか表示
+  if (state.gauge > 85) {
+    ctx.fillStyle = '#ff4040';
+    ctx.font = '7px "Press Start 2P"';
+    ctx.textAlign = 'right';
+    ctx.fillText('あと一押し！', W - 10, H - 10);
+  } else if (state.gauge < 15) {
+    ctx.fillStyle = '#4090ff';
+    ctx.font = '7px "Press Start 2P"';
+    ctx.textAlign = 'left';
+    ctx.fillText('あと一押し！', 10, H - 10);
+  }
+}
+
+function drawSumo(ctx, x, y, bodyColor, detailColor, speed, facing) {
+  const shake = speed > 0 ? Math.sin(performance.now() / 50) * speed * 1.5 : 0;
+  const sx = x + shake;
+
+  // 体（円）
+  ctx.fillStyle = bodyColor;
+  ctx.beginPath();
+  ctx.arc(sx, y, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  // まわし
+  ctx.fillStyle = detailColor;
+  ctx.fillRect(sx - 12, y + 4, 24, 12);
+
+  // 頭
+  ctx.fillStyle = '#d4a060';
+  ctx.beginPath();
+  ctx.arc(sx, y - 18, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 目
+  ctx.fillStyle = '#000';
+  const eyeOff = facing === 'right' ? 3 : -3;
+  ctx.fillRect(sx + eyeOff - 2, y - 20, 3, 3);
+
+  // ちょんまげ
+  ctx.fillStyle = '#1a0800';
+  ctx.fillRect(sx - 3, y - 30, 6, 8);
+  ctx.fillRect(sx - 6, y - 34, 12, 5);
+
+  // 腕（ぶつかり合い）
+  ctx.fillStyle = bodyColor;
+  if (facing === 'right') {
+    ctx.fillRect(sx + 16, y - 5, 14, 8);
+  } else {
+    ctx.fillRect(sx - 30, y - 5, 14, 8);
+  }
+}
+
+// =============================================
+// ゲーム終了
+// =============================================
+function finishGame(winnerName) {
+  if (!state.running) return;
+  state.running = false;
+  clearInterval(timerInterval);
+  if (animId) cancelAnimationFrame(animId);
+
+  // オンラインなら結果をFirebaseに書き込む
+  if (state.mode === 'online' && state.roomRef) {
+    update(state.roomRef, { winner: winnerName, status: 'finished' });
+  }
+
+  endGame(winnerName);
+}
+
+function endGame(winnerName) {
+  state.running = false;
+  clearInterval(timerInterval);
+  if (animId) cancelAnimationFrame(animId);
+
+  document.getElementById('winnerName').textContent = winnerName;
+  showScreen('result-screen');
+}
+
+// =============================================
+// もう一度 / タイトルへ
+// =============================================
+window.playAgain = function() {
+  cleanupRoom();
+  if (state.mode === 'cpu') {
+    startCPU();
+  } else {
+    goToTitle();
+  }
+};
+
+function cleanupRoom() {
+  state.listeners.forEach(unsub => unsub());
+  state.listeners = [];
+  state.running = false;
+  clearInterval(timerInterval);
+  if (animId) cancelAnimationFrame(animId);
+}
+
+</script>
+</body>
+</html>
